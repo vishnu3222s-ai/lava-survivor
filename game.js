@@ -1342,7 +1342,7 @@ function drawHud() {
 
 function render() {
   context.clearRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = "#090d13";
+  context.fillStyle = "#070c13";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   const shakeProgress = screenShake.remaining / screenShake.duration;
