@@ -1300,7 +1300,7 @@ function drawHud() {
   context.fillText(`ALT ${Math.floor(maxAltitude)}px`, 238, 48);
 
   context.fillStyle = restartHovered ? "#e7752e" : "#863c35";
-  context.strokeStyle = restartHovered ? "#f8cb81" : "#d37a54";
+  context.strokeStyle = restartHovered ? "#f8cb81" : "#d1734a";
   context.fillRect(
     restartButton.x,
     restartButton.y,
