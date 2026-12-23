@@ -1364,9 +1364,9 @@ function render() {
     drawTerminalModal();
   } else {
     context.textAlign = "center";
-    context.fillStyle = "#fff";
+    context.fillStyle = "#ecdede";
     context.font = "bold 28px system-ui, sans-serif";
-    context.shadowColor = "#000";
+    context.shadowColor = "#080707";
     context.shadowBlur = 8;
     context.fillText(state.replace("_", " "), canvas.width / 2, canvas.height / 2);
 
