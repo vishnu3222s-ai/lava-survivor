@@ -1,5 +1,5 @@
 const GameState = Object.freeze({
-  START: "START",
+  START: "START !",
   LEVEL_1: "LEVEL_1",
   LEVEL_2: "LEVEL_2",
   WIN: "WIN",
