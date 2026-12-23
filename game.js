@@ -2,6 +2,7 @@ const GameState = Object.freeze({
   START: "START !",
   LEVEL_1: "LEVEL_1",
   LEVEL_2: "LEVEL_2",
+  LEVEL_3: "LEVEL_3",
   WIN: "WIN ! ",
   LOSE: "LOSE !",
 });
@@ -9,8 +10,9 @@ const GameState = Object.freeze({
 const transitions = {
   [GameState.START]: [GameState.LEVEL_1],
   [GameState.LEVEL_1]: [GameState.LEVEL_2, GameState.WIN, GameState.LOSE, GameState.START],
-  [GameState.LEVEL_2]: [GameState.WIN, GameState.LOSE, GameState.START],
-  [GameState.WIN]: [GameState.START, GameState.LEVEL_2],
+  [GameState.LEVEL_2]: [GameState.LEVEL_3, GameState.WIN, GameState.LOSE, GameState.START],
+  [GameState.LEVEL_3]: [GameState.WIN, GameState.LOSE, GameState.START],
+  [GameState.WIN]: [GameState.START, GameState.LEVEL_2, GameState.LEVEL_3],
   [GameState.LOSE]: [GameState.START],
 };
 
@@ -31,9 +33,12 @@ const player = {
 
 const level1LavaRiseSpeed = 2;
 const level2LavaRiseSpeed = 14;
+const level3LavaRiseSpeed = 17;
 const level2Duration = 25;
+const level3Duration = 18;
 const level1JumpSpeed = 420;
 const level2JumpSpeed = 370;
+const level3JumpSpeed = 350;
 const lava = {
   initialSurfaceY: canvas.height - 20,
   surfaceY: canvas.height - 20,
@@ -95,6 +100,18 @@ const level2Platforms = [
   { id: "ledge-8", type: PlatformType.ONE_WAY, x: 196, y: 164, width: 72, height: 10 },
   { id: "summit", type: PlatformType.GOAL, x: 140, y: 114, width: 80, height: 12 },
 ];
+const level3Platforms = [
+  { id: "ground", type: PlatformType.STATIC, x: 56, y: groundY, width: 248, height: 12 },
+  { id: "ledge-1", type: PlatformType.ONE_WAY, x: 82, y: 510, width: 66, height: 10 },
+  { id: "ledge-2", type: PlatformType.ONE_WAY, x: 208, y: 460, width: 66, height: 10 },
+  { id: "ledge-3", type: PlatformType.ONE_WAY, x: 86, y: 410, width: 62, height: 10 },
+  { id: "ledge-4", type: PlatformType.ONE_WAY, x: 212, y: 360, width: 62, height: 10 },
+  { id: "ledge-5", type: PlatformType.ONE_WAY, x: 82, y: 310, width: 58, height: 10 },
+  { id: "ledge-6", type: PlatformType.ONE_WAY, x: 220, y: 260, width: 58, height: 10 },
+  { id: "ledge-7", type: PlatformType.ONE_WAY, x: 92, y: 210, width: 58, height: 10 },
+  { id: "ledge-8", type: PlatformType.ONE_WAY, x: 210, y: 160, width: 58, height: 10 },
+  { id: "summit", type: PlatformType.GOAL, x: 140, y: 110, width: 80, height: 12 },
+];
 const movingBlocks = [
   {
     id: "swinging-stone",
@@ -109,6 +126,33 @@ const movingBlocks = [
     direction: 1,
   },
 ];
+const level3MovingBlocks = [
+  {
+    id: "left-swinging-stone",
+    initialX: 82,
+    x: 82,
+    y: 324,
+    width: 42,
+    height: 24,
+    minX: 82,
+    maxX: 142,
+    speed: 96,
+    direction: 1,
+  },
+  {
+    id: "right-swinging-stone",
+    initialX: 210,
+    x: 210,
+    y: 224,
+    width: 42,
+    height: 24,
+    minX: 150,
+    maxX: 210,
+    speed: 108,
+    initialDirection: -1,
+    direction: -1,
+  },
+];
 const restartButton = { x: 260, y: 10, width: 90, height: 40 };
 const terminalActionButton = { x: 60, y: 370, width: 240, height: 46 };
 const dropThroughKeys = new Set(["KeyS", "ArrowDown"]);
@@ -117,6 +161,7 @@ let dropRequested = false;
 let dropThroughTimer = 0;
 let standingPlatform = level1Platforms[0];
 let level2TimeRemaining = level2Duration;
+let level3TimeRemaining = level3Duration;
 let maxAltitude = 0;
 let survivalTime = 0;
 let currentLevel = GameState.LEVEL_1;
@@ -252,20 +297,31 @@ function updateLavaRumble(frameDelta) {
   }
   rumbleUpdateTimer = 0.12;
 
-  const isActive = state === GameState.LEVEL_1 || state === GameState.LEVEL_2;
+  const isActive =
+    state === GameState.LEVEL_1 ||
+    state === GameState.LEVEL_2 ||
+    state === GameState.LEVEL_3;
   const clearance = isActive ? getLavaClearance() : 320;
   const proximity = Math.max(0, Math.min(1, 1 - clearance / 320));
   const isLevel2 = state === GameState.LEVEL_2;
-  const levelBoost = isLevel2 ? 0.006 : 0;
+  const isLevel3 = state === GameState.LEVEL_3;
+  const levelBoost = isLevel2 ? 0.006 : isLevel3 ? 0.012 : 0;
   const targetGain = isActive ? 0.006 + proximity * 0.018 + levelBoost : 0;
-  const targetFrequency = 42 + proximity * 28 + (isLevel2 ? 6 : 0);
+  const targetFrequency =
+    42 + proximity * 28 + (isLevel2 ? 6 : isLevel3 ? 12 : 0);
   const now = audioContext.currentTime;
   rumbleGain.gain.setTargetAtTime(targetGain, now, 0.3);
   rumbleOscillator.frequency.setTargetAtTime(targetFrequency, now, 0.3);
 }
 
 function getCurrentPlatforms() {
-  return state === GameState.LEVEL_2 ? level2Platforms : level1Platforms;
+  if (state === GameState.LEVEL_2) {
+    return level2Platforms;
+  }
+  if (state === GameState.LEVEL_3) {
+    return level3Platforms;
+  }
+  return level1Platforms;
 }
 
 function resetPlayer(startPlatform = level1Platforms[0]) {
@@ -291,9 +347,10 @@ function resetPlayer(startPlatform = level1Platforms[0]) {
   lava.riseSpeed = level1LavaRiseSpeed;
   lava.elapsed = 0;
   level2TimeRemaining = level2Duration;
-  for (const block of movingBlocks) {
+  level3TimeRemaining = level3Duration;
+  for (const block of [...movingBlocks, ...level3MovingBlocks]) {
     block.x = block.initialX;
-    block.direction = 1;
+    block.direction = block.initialDirection ?? 1;
   }
   heldKeys.clear();
 }
@@ -306,6 +363,9 @@ function transitionTo(nextState) {
   if (nextState === GameState.LEVEL_2) {
     resetPlayer(level2Platforms[0]);
     currentLevel = GameState.LEVEL_2;
+  } else if (nextState === GameState.LEVEL_3) {
+    resetPlayer(level3Platforms[0]);
+    currentLevel = GameState.LEVEL_3;
   } else if (nextState === GameState.LEVEL_1 || nextState === GameState.START) {
     currentLevel = GameState.LEVEL_1;
   }
@@ -319,6 +379,9 @@ function transitionTo(nextState) {
   if (nextState === GameState.LEVEL_2) {
     level2TimeRemaining = level2Duration;
     lava.riseSpeed = level2LavaRiseSpeed;
+  } else if (nextState === GameState.LEVEL_3) {
+    level3TimeRemaining = level3Duration;
+    lava.riseSpeed = level3LavaRiseSpeed;
   } else if (nextState === GameState.LEVEL_1 || nextState === GameState.START) {
     lava.riseSpeed = level1LavaRiseSpeed;
   }
@@ -366,6 +429,8 @@ function handleCanvasClick(event) {
   if (isTerminalActionAt(point)) {
     if (state === GameState.WIN && currentLevel === GameState.LEVEL_1) {
       transitionTo(GameState.LEVEL_2);
+    } else if (state === GameState.WIN && currentLevel === GameState.LEVEL_2) {
+      transitionTo(GameState.LEVEL_3);
     } else {
       restartRun();
     }
@@ -405,9 +470,13 @@ function handleInput(event) {
   } else if (state === GameState.LEVEL_1) {
     transitionTo(GameState.LEVEL_2);
   } else if (state === GameState.LEVEL_2) {
+    transitionTo(GameState.LEVEL_3);
+  } else if (state === GameState.LEVEL_3) {
     return;
   } else if (state === GameState.WIN && currentLevel === GameState.LEVEL_1) {
     transitionTo(GameState.LEVEL_2);
+  } else if (state === GameState.WIN && currentLevel === GameState.LEVEL_2) {
+    transitionTo(GameState.LEVEL_3);
   } else {
     restartRun();
   }
@@ -428,12 +497,20 @@ function handleKeyDown(event) {
     if (!heldKeys.has(event.code)) {
       if (
         jumpKeys.has(event.code) &&
-        (state === GameState.LEVEL_1 || state === GameState.LEVEL_2)
+          (
+            state === GameState.LEVEL_1 ||
+            state === GameState.LEVEL_2 ||
+            state === GameState.LEVEL_3
+          )
       ) {
         jumpRequested = true;
       } else if (
         dropThroughKeys.has(event.code) &&
-        (state === GameState.LEVEL_1 || state === GameState.LEVEL_2) &&
+          (
+            state === GameState.LEVEL_1 ||
+            state === GameState.LEVEL_2 ||
+            state === GameState.LEVEL_3
+          ) &&
         standingPlatform?.type === PlatformType.ONE_WAY
       ) {
         dropRequested = true;
@@ -568,7 +645,7 @@ function resolvePlatformCollisions(previousPosition, wasGrounded) {
 }
 
 function updateMovingBlocks(frameDelta) {
-  for (const block of movingBlocks) {
+  for (const block of getCurrentMovingBlocks()) {
     const nextX = block.x + block.speed * block.direction * frameDelta;
     if (nextX > block.maxX) {
       block.x = block.maxX;
@@ -582,8 +659,15 @@ function updateMovingBlocks(frameDelta) {
   }
 }
 
+function getCurrentMovingBlocks() {
+  if (state === GameState.LEVEL_3) {
+    return level3MovingBlocks;
+  }
+  return state === GameState.LEVEL_2 ? movingBlocks : [];
+}
+
 function playerIntersectsMovingBlock() {
-  return movingBlocks.some((block) =>
+  return getCurrentMovingBlocks().some((block) =>
     player.position.x < block.x + block.width &&
     player.position.x + player.size.width > block.x &&
     player.position.y < block.y + block.height &&
@@ -653,7 +737,11 @@ function update(frameDelta) {
   updateVisualEffects(frameDelta);
   updateLavaRumble(frameDelta);
 
-  if (state !== GameState.LEVEL_1 && state !== GameState.LEVEL_2) {
+  if (
+    state !== GameState.LEVEL_1 &&
+    state !== GameState.LEVEL_2 &&
+    state !== GameState.LEVEL_3
+  ) {
     player.velocity.x = 0;
     return;
   }
@@ -664,6 +752,13 @@ function update(frameDelta) {
     level2TimeRemaining = Math.max(0, level2TimeRemaining - frameDelta);
     updateMovingBlocks(frameDelta);
     if (level2TimeRemaining === 0) {
+      transitionTo(GameState.LOSE);
+      return;
+    }
+  } else if (state === GameState.LEVEL_3) {
+    level3TimeRemaining = Math.max(0, level3TimeRemaining - frameDelta);
+    updateMovingBlocks(frameDelta);
+    if (level3TimeRemaining === 0) {
       transitionTo(GameState.LOSE);
       return;
     }
@@ -682,7 +777,11 @@ function update(frameDelta) {
       player.position.y + player.size.height,
     );
     player.velocity.y = -(
-      state === GameState.LEVEL_2 ? level2JumpSpeed : level1JumpSpeed
+      state === GameState.LEVEL_3
+        ? level3JumpSpeed
+        : state === GameState.LEVEL_2
+          ? level2JumpSpeed
+          : level1JumpSpeed
     );
     player.grounded = false;
     player.airborne = true;
@@ -723,7 +822,10 @@ function update(frameDelta) {
     return;
   }
 
-  if (state === GameState.LEVEL_2 && playerIntersectsMovingBlock()) {
+  if (
+    (state === GameState.LEVEL_2 || state === GameState.LEVEL_3) &&
+    playerIntersectsMovingBlock()
+  ) {
     transitionTo(GameState.LOSE);
     return;
   }
@@ -845,11 +947,11 @@ function drawPlatforms() {
 }
 
 function drawMovingBlocks() {
-  if (state !== GameState.LEVEL_2) {
+  if (state !== GameState.LEVEL_2 && state !== GameState.LEVEL_3) {
     return;
   }
 
-  for (const block of movingBlocks) {
+  for (const block of getCurrentMovingBlocks()) {
     const stone = context.createLinearGradient(block.x, block.y, block.x, block.y + block.height);
     stone.addColorStop(0, "#82746c");
     stone.addColorStop(0.18, "#4d4749");
@@ -1086,6 +1188,7 @@ function formatTime(seconds) {
 function drawTerminalModal() {
   const didWin = state === GameState.WIN;
   const continueToLevel2 = didWin && currentLevel === GameState.LEVEL_1;
+  const continueToLevel3 = didWin && currentLevel === GameState.LEVEL_2;
   const panel = { x: 28, y: 202, width: 304, height: 250 };
 
   context.save();
@@ -1103,7 +1206,11 @@ function drawTerminalModal() {
   context.font = "bold 22px system-ui, sans-serif";
   context.fillText(
     didWin
-      ? continueToLevel2 ? "LEVEL 1 COMPLETE" : "SUMMIT REACHED"
+      ? continueToLevel2
+        ? "LEVEL 1 COMPLETE"
+        : continueToLevel3
+          ? "LEVEL 2 COMPLETE"
+          : "SUMMIT REACHED"
       : "RUN ENDED",
     canvas.width / 2,
     268,
@@ -1139,7 +1246,11 @@ function drawTerminalModal() {
   context.fillStyle = "#fff";
   context.font = "bold 13px system-ui, sans-serif";
   context.fillText(
-    continueToLevel2 ? "CONTINUE TO LEVEL 2" : "RESTART (R)",
+    continueToLevel2
+      ? "CONTINUE TO LEVEL 2"
+      : continueToLevel3
+        ? "CONTINUE TO LEVEL 3"
+        : "RESTART (R)",
     canvas.width / 2,
     terminalActionButton.y + 28,
   );
@@ -1147,7 +1258,7 @@ function drawTerminalModal() {
   context.fillStyle = "rgba(255, 255, 255, 0.75)";
   context.font = "11px system-ui, sans-serif";
   context.fillText(
-    continueToLevel2
+    continueToLevel2 || continueToLevel3
       ? "ENTER: Continue   |   R: Restart"
       : "PRESS R OR ENTER TO RESTART",
     canvas.width / 2,
@@ -1169,14 +1280,17 @@ function drawHud() {
   context.fillStyle = "#ffe1b5";
   context.fillText(currentLevel.replace("_", " "), 18, 28);
   context.font = "11px system-ui, sans-serif";
-  context.fillStyle = currentLevel === GameState.LEVEL_2 &&
-      level2TimeRemaining <= 10
+  context.fillStyle =
+    (currentLevel === GameState.LEVEL_2 && level2TimeRemaining <= 10) ||
+    (currentLevel === GameState.LEVEL_3 && level3TimeRemaining <= 6)
     ? "#ff7652"
     : "#fff";
   context.fillText(
     currentLevel === GameState.LEVEL_2
       ? `TIME ${Math.ceil(level2TimeRemaining)}s`
-      : `SURV ${Math.floor(survivalTime)}s`,
+      : currentLevel === GameState.LEVEL_3
+        ? `TIME ${Math.ceil(level3TimeRemaining)}s`
+        : `SURV ${Math.floor(survivalTime)}s`,
     18,
     48,
   );
@@ -1210,7 +1324,11 @@ function drawHud() {
 
   const lavaClearance = getLavaClearance();
   if (
-    (state === GameState.LEVEL_1 || state === GameState.LEVEL_2) &&
+    (
+      state === GameState.LEVEL_1 ||
+      state === GameState.LEVEL_2 ||
+      state === GameState.LEVEL_3
+    ) &&
     lavaClearance <= 48
   ) {
     context.fillStyle = lavaClearance <= 20 ? "#ff573d" : "#ffbd62";
@@ -1257,7 +1375,9 @@ function render() {
       ? "Press Enter to begin"
       : state === GameState.LEVEL_1
         ? "Press Enter for Level 2"
-        : "Reach the summit before time runs out";
+        : state === GameState.LEVEL_2
+          ? "Press Enter for Level 3"
+          : "Final level - reach the summit";
     context.fillText(prompt, canvas.width / 2, canvas.height / 2 + 36);
     context.font = "11px system-ui, sans-serif";
     context.fillStyle = "rgba(255, 255, 255, 0.75)";
