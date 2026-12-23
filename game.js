@@ -1331,7 +1331,7 @@ function drawHud() {
     ) &&
     lavaClearance <= 48
   ) {
-    context.fillStyle = lavaClearance <= 20 ? "#ff573d" : "#ffbd62";
+    context.fillStyle = lavaClearance <= 20 ? "#f3553c" : "#ffbd62";
     context.font = "bold 13px system-ui, sans-serif";
     context.shadowColor = "#8c1f16";
     context.shadowBlur = 8;
