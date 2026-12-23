@@ -1407,7 +1407,7 @@ document.addEventListener("keyup", handleKeyUp);
 window.addEventListener("blur", clearHeldKeys);
 canvas.addEventListener("click", handleCanvasClick);
 canvas.addEventListener("pointermove", handleCanvasPointerMove);
-canvas.addEventListener("pointerleave", () ==> {
+canvas.addEventListener("pointerleave", () => {
   restartHovered = false;
   terminalActionHovered = false;
   canvas.style.cursor = "default";
