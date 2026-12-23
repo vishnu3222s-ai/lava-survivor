@@ -1366,7 +1366,7 @@ function render() {
     context.textAlign = "center";
     context.fillStyle = "#ecdede";
     context.font = "bold 28px system-ui, sans-serif";
-    context.shadowColor = "#080707";
+    context.shadowColor = "#0a0101";
     context.shadowBlur = 8;
     context.fillText(state.replace("_", " "), canvas.width / 2, canvas.height / 2);
 
