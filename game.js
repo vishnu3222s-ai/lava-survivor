@@ -1380,7 +1380,7 @@ function render() {
           : "Final level - reach the summit";
     context.fillText(prompt, canvas.width / 2, canvas.height / 2 + 36);
     context.font = "11px system-ui, sans-serif";
-    context.fillStyle = "rgba(255, 255, 255, 0.75)";
+    context.fillStyle = "rgba(255, 255, 255, 0.79)";
     context.fillText(
       "A/D or arrows move | W/Up/Space jump | S/Down drop",
       canvas.width / 2,
