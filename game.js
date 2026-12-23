@@ -3,7 +3,7 @@ const GameState = Object.freeze({
   LEVEL_1: "LEVEL_1",
   LEVEL_2: "LEVEL_2",
   WIN: "WIN ! ",
-  LOSE: "LOSE",
+  LOSE: "LOSE !",
 });
 
 const transitions = {
