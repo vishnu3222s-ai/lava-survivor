@@ -1313,7 +1313,7 @@ function drawHud() {
     restartButton.width,
     restartButton.height,
   );
-  context.textAlign = "center";
+  context.textAlign = "center ";
   context.font = "bold 12px system-ui, sans-serif";
   context.fillStyle = "#fff";
   context.fillText(
