@@ -1333,7 +1333,7 @@ function drawHud() {
   ) {
     context.fillStyle = lavaClearance <= 20 ? "#f3553c" : "#fab75a";
     context.font = "bold 13px system-ui, sans-serif";
-    context.shadowColor = "#8c1f16";
+    context.shadowColor = "#811f16";
     context.shadowBlur = 8;
     context.fillText("LAVA NEAR", canvas.width / 2, 82);
   }
